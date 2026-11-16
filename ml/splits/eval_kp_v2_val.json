@@ -1,0 +1,30 @@
+{
+  "imagens": 204,
+  "vertebras_anotadas": 1449,
+  "vertebras_previstas": 1663,
+  "vertebras_casadas": 1407,
+  "recall_caixas": 0.971,
+  "erro_medio_px_total": 18.7,
+  "erro_medio_px_por_canto": {
+    "canto_1": 17.3,
+    "canto_2": 24.52,
+    "canto_3": 29.01,
+    "canto_4": 3.96
+  },
+  "erro_mediano_px_total": 3.38,
+  "erro_p90_px_total": 75.37,
+  "parametros": {
+    "iou_minimo": 0.5,
+    "score_minimo": 0.5,
+    "tamanho": 640
+  },
+  "checagem_geometrica": {
+    "vertebras_aceitas": 1289,
+    "fracao_aceitas": 0.9161,
+    "erro_medio_px_aceitas": 17.96,
+    "erro_mediano_px_aceitas": 4.46,
+    "vertebras_sinalizadas": 118,
+    "erro_medio_px_sinalizadas": 26.75,
+    "erro_mediano_px_sinalizadas": 24.77
+  }
+}
