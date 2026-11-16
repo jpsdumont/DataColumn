@@ -1,0 +1,33 @@
+
+!**/src/main/**/build/
+!**/src/main/**/target/
+!**/src/test/**/build/
+!**/src/test/**/target/
+### IntelliJ IDEA ###
+### NetBeans ###
+### STS ###
+### VS Code ###
+*.iml
+*.ipr
+*.iws
+.apt_generated
+.classpath
+.env
+.env.*
+.factorypath
+.idea
+.mvn/wrapper/maven-wrapper.jar
+.project
+.settings
+.springBeans
+.sts4-cache
+.vscode/
+/.nb-gradle/
+/dist/
+/nbbuild/
+/nbdist/
+/nbproject/private/
+HELP.md
+build/
+target/
+!.env.example
