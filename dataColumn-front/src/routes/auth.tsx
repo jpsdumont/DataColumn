@@ -30,10 +30,10 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Entrar — Vértebra" },
+      { title: "Entrar — DataColumn" },
       { name: "description", content: "Entre ou crie sua conta para analisar seu raio X de coluna." },
-      { property: "og:title", content: "Entrar — Vértebra" },
-      { property: "og:description", content: "Acesse sua conta de paciente na Vértebra." },
+      { property: "og:title", content: "Entrar — DataColumn" },
+      { property: "og:description", content: "Acesse sua conta de paciente no DataColumn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

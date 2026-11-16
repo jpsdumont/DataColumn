@@ -82,9 +82,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vértebra — Análise de raio X da coluna com IA" },
+      { title: "DataColumn — Análise de raio X da coluna com IA" },
       { name: "description", content: "Envie seu raio X de coluna e receba uma análise detalhada por IA." },
-      { property: "og:title", content: "Vértebra — Análise de raio X da coluna com IA" },
+      { property: "og:title", content: "DataColumn — Análise de raio X da coluna com IA" },
       { property: "og:description", content: "Envie seu raio X de coluna e receba uma análise detalhada por IA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

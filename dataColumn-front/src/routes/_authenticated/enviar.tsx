@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/enviar")({
   head: () => ({
     meta: [
-      { title: "Enviar raio X — Vértebra" },
+      { title: "Enviar raio X — DataColumn" },
       { name: "description", content: "Envie a imagem do seu raio X de coluna para análise por IA." },
-      { property: "og:title", content: "Enviar raio X — Vértebra" },
+      { property: "og:title", content: "Enviar raio X — DataColumn" },
       { property: "og:description", content: "Envie seu raio X de coluna para análise por IA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

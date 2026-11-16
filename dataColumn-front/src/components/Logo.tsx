@@ -10,7 +10,7 @@ export function Logo() {
           ))}
         </span>
       </span>
-      <span className="font-display text-2xl leading-none">Vértebra</span>
+      <span className="font-display text-2xl leading-none">DataColumn</span>
     </Link>
   );
 }

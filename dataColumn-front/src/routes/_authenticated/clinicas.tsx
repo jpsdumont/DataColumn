@@ -16,9 +16,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/clinicas")({
   head: () => ({
     meta: [
-      { title: "Clínicas e médicos de coluna — Vértebra" },
+      { title: "Clínicas e médicos de coluna — DataColumn" },
       { name: "description", content: "Encontre ortopedistas, neurocirurgiões e clínicas de coluna perto de você." },
-      { property: "og:title", content: "Clínicas e médicos de coluna — Vértebra" },
+      { property: "og:title", content: "Clínicas e médicos de coluna — DataColumn" },
       { property: "og:description", content: "Especialistas em coluna perto de você." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

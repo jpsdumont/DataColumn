@@ -14,9 +14,9 @@ import { useQuery } from "@tanstack/react-query";
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
     meta: [
-      { title: "Meus exames — Vértebra" },
+      { title: "Meus exames — DataColumn" },
       { name: "description", content: "Histórico dos seus raios X de coluna analisados." },
-      { property: "og:title", content: "Meus exames — Vértebra" },
+      { property: "og:title", content: "Meus exames — DataColumn" },
       { property: "og:description", content: "Histórico dos seus raios X de coluna analisados." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

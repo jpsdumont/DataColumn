@@ -18,9 +18,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/resultado/$id")({
   head: () => ({
     meta: [
-      { title: "Resultado da análise — Vértebra" },
+      { title: "Resultado da análise — DataColumn" },
       { name: "description", content: "Relatório detalhado da análise do seu raio X de coluna." },
-      { property: "og:title", content: "Resultado da análise — Vértebra" },
+      { property: "og:title", content: "Resultado da análise — DataColumn" },
       { property: "og:description", content: "Relatório detalhado da análise do seu raio X de coluna." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

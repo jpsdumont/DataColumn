@@ -14,10 +14,10 @@ import { profileQuery } from "@/lib/queries";
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({
     meta: [
-      { title: "Meu perfil — Vértebra" },
-      { name: "description", content: "Seus dados de paciente na Vértebra." },
-      { property: "og:title", content: "Meu perfil — Vértebra" },
-      { property: "og:description", content: "Seus dados de paciente na Vértebra." },
+      { title: "Meu perfil — DataColumn" },
+      { name: "description", content: "Seus dados de paciente no DataColumn." },
+      { property: "og:title", content: "Meu perfil — DataColumn" },
+      { property: "og:description", content: "Seus dados de paciente no DataColumn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

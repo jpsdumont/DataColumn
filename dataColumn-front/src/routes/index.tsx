@@ -8,13 +8,13 @@ import { useAuth } from "@/lib/auth-context";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Vértebra — Seu raio X de coluna explicado por IA" },
+      { title: "DataColumn — Seu raio X de coluna explicado por IA" },
       {
         name: "description",
         content:
           "Envie a imagem do seu raio X de coluna e receba uma análise detalhada por IA, em linguagem simples, e encontre especialistas perto de você.",
       },
-      { property: "og:title", content: "Vértebra — Seu raio X de coluna explicado por IA" },
+      { property: "og:title", content: "DataColumn — Seu raio X de coluna explicado por IA" },
       {
         property: "og:description",
         content: "Análise de raio X da coluna por IA e busca de especialistas próximos.",
