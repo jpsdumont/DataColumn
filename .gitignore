@@ -7,3 +7,7 @@ outputs/
 __pycache__/
 .venv/
 .env
+
+# Amostra da medição manual: o medidor não pode ver as previsões nem a lista original
+ml/splits/manual_sample_key.csv
+ml/splits/manual_sample_list.csv
