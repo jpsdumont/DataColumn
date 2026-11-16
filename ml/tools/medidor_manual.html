@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Medição manual do deslizamento (Meyerding)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 16px; color: #222; }
+  h1 { font-size: 20px; }
+  #controles button, #controles input { margin-right: 8px; padding: 6px 10px; }
+  #info { margin: 12px 0; padding: 10px; background: #f3f3f3; border-radius: 6px; min-height: 80px; }
+  #wrap { overflow: auto; max-height: 75vh; border: 1px solid #ccc; display: inline-block; }
+  canvas { cursor: crosshair; display: block; }
+  table { border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+  td, th { border: 1px solid #bbb; padding: 4px 8px; }
+  .passo { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Medição manual do deslizamento (Meyerding)</h1>
+<p>Protocolo: <i>protocolo_medicao_manual.md</i>. Clique nos pontos <b>nesta ordem</b>:
+  1) canto <b>anterossuperior de S1</b>, 2) canto <b>posterossuperior de S1</b>,
+  3) canto <b>posteroinferior de L5</b>.</p>
+
+<div id="controles">
+  <input type="file" id="arquivo" accept="image/*">
+  <button id="desfazer">Desfazer último ponto</button>
+  <button id="limpar">Limpar pontos</button>
+  <button id="salvar">Salvar medição</button>
+  <button id="baixar">Baixar CSV</button>
+  <label>Medidor: <input type="text" id="medidor" size="20"></label>
+  <label>Zoom: <input type="range" id="zoom" min="50" max="300" value="150"></label>
+</div>
+
+<div id="info"><span class="passo">Passo 1:</span> escolha uma imagem (amostra_01.jpg, por exemplo).</div>
+
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<h2>Medições salvas neste navegador</h2>
+<table id="tabela">
+  <thead><tr>
+    <th>arquivo</th><th>x1</th><th>y1</th><th>x2</th><th>y2</th><th>x3</th><th>y3</th>
+    <th>percentual</th><th>grau</th><th>medidor</th><th>data</th><th>observacoes</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const info = document.getElementById('info');
+const medidorInput = document.getElementById('medidor');
+const zoomInput = document.getElementById('zoom');
+const STORAGE = 'medicoes_meyerding_v1';
+let img = null, arquivoNome = '', pontos = [];
+let rows = JSON.parse(localStorage.getItem(STORAGE) || '[]');
+
+const LABELS = ['1: S1 anterossuperior', '2: S1 posterossuperior', '3: L5 posteroinferior'];
+
+function escala() { return parseInt(zoomInput.value, 10) / 100; }
+
+function desenhar() {
+  if (!img) return;
+  const s = escala();
+  canvas.width = img.width * s;
+  canvas.height = img.height * s;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  pontos.forEach((p, i) => {
+    const x = p.x * s, y = p.y * s;
+    ctx.fillStyle = ['#ff3b30', '#34c759', '#007aff'][i];
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Arial';
+    ctx.fillText(String(i + 1), x + 8, y - 6);
+  });
+  if (pontos.length === 3) {
+    ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pontos[0].x * s, pontos[0].y * s);
+    ctx.lineTo(pontos[1].x * s, pontos[1].y * s);
+    ctx.stroke();
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pontos[1].x * s, pontos[1].y * s);
+    ctx.lineTo(pontos[2].x * s, pontos[2].y * s);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function grau(p) {
+  if (p <= 25) return 'I';
+  if (p <= 50) return 'II';
+  if (p <= 75) return 'III';
+  if (p <= 100) return 'IV';
+  return 'V';
+}
+
+function calcular() {
+  if (pontos.length < 3) return null;
+  const [a, b, c] = pontos;
+  const A = Math.hypot(b.x - a.x, b.y - a.y);
+  if (A < 1e-6) return null;
+  const ux = (b.x - a.x) / A, uy = (b.y - a.y) / A;
+  const B = Math.abs((c.x - b.x) * ux + (c.y - b.y) * uy);
+  const pct = (100 * B) / A;
+  return { A, B, pct, grau: grau(pct) };
+}
+
+function atualizarInfo(extra = '') {
+  if (!img) { info.innerHTML = '<span class="passo">Passo 1:</span> escolha uma imagem.'; return; }
+  if (pontos.length < 3) {
+    info.innerHTML = `<span class="passo">Passo ${pontos.length + 2}:</span> clique no ponto <b>${LABELS[pontos.length]}</b>.` + extra;
+    return;
+  }
+  const r = calcular();
+  info.innerHTML = `Percentual: <b>${r.pct.toFixed(1)}%</b> &nbsp; Grau: <b>${r.grau}</b>
+    <br>Largura do platô de S1 (A): ${r.A.toFixed(1)} px &nbsp; Deslocamento (B): ${r.B.toFixed(1)} px
+    <br>Clique em <b>Salvar medição</b> para guardar, ou em <b>Desfazer</b> para corrigir.` + extra;
+}
+
+canvas.addEventListener('click', (ev) => {
+  if (!img) return;
+  if (pontos.length >= 3) return;
+  const rect = canvas.getBoundingClientRect();
+  const s = escala();
+  const x = (ev.clientX - rect.left) / s;
+  const y = (ev.clientY - rect.top) / s;
+  pontos.push({ x, y });
+  desenhar();
+  atualizarInfo();
+});
+
+document.getElementById('arquivo').addEventListener('change', (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  arquivoNome = f.name;
+  const url = URL.createObjectURL(f);
+  img = new Image();
+  img.onload = () => { pontos = []; desenhar(); atualizarInfo(); };
+  img.src = url;
+});
+
+zoomInput.addEventListener('input', () => { desenhar(); });
+document.getElementById('desfazer').addEventListener('click', () => { pontos.pop(); desenhar(); atualizarInfo(); });
+document.getElementById('limpar').addEventListener('click', () => { pontos = []; desenhar(); atualizarInfo(); });
+
+function renderTabela() {
+  const tb = document.querySelector('#tabela tbody');
+  tb.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    [r.arquivo, r.x1, r.y1, r.x2, r.y2, r.x3, r.y3, r.percentual, r.grau, r.medidor, r.data, r.observacoes]
+      .forEach(v => { const td = document.createElement('td'); td.textContent = v ?? ''; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+document.getElementById('salvar').addEventListener('click', () => {
+  if (!img || pontos.length < 3) { alert('Marque os três pontos antes de salvar.'); return; }
+  const rodada = prompt('Rodada da medição (1 ou 2):', '1');
+  if (rodada !== '1' && rodada !== '2') { alert('Informe 1 ou 2.'); return; }
+  const r = calcular();
+  const obs = prompt('Observações (deixe em branco se não houver):', '') || '';
+  const existente = rows.findIndex(x => x.arquivo === arquivoNome && x.rodada === rodada);
+  const linha = {
+    arquivo: arquivoNome,
+    rodada: rodada,
+    x1: pontos[0].x.toFixed(1), y1: pontos[0].y.toFixed(1),
+    x2: pontos[1].x.toFixed(1), y2: pontos[1].y.toFixed(1),
+    x3: pontos[2].x.toFixed(1), y3: pontos[2].y.toFixed(1),
+    percentual: r.pct.toFixed(1), grau: r.grau,
+    medidor: medidorInput.value, data: new Date().toISOString().slice(0, 10),
+    observacoes: obs,
+  };
+  if (existente >= 0) rows[existente] = linha; else rows.push(linha);
+  localStorage.setItem(STORAGE, JSON.stringify(rows));
+  renderTabela();
+  atualizarInfo(`<br><i>Medição salva (rodada ${rodada}). Total de linhas: ${rows.length}.</i>`);
+});
+
+document.getElementById('baixar').addEventListener('click', () => {
+  if (rows.length === 0) { alert('Nenhuma medição salva ainda.'); return; }
+  const cab = ['arquivo','rodada','x1','y1','x2','y2','x3','y3','percentual','grau','medidor','data','observacoes'];
+  const linhas = rows.map(r => cab.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','));
+  const blob = new Blob([[cab.join(','), ...linhas].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'medicoes_manuais.csv';
+  a.click();
+});
+
+renderTabela();
+atualizarInfo();
+</script>
+</body>
+</html>
