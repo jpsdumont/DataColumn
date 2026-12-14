@@ -82,7 +82,12 @@ public class AnaliseService {
         if (faixa != null && faixa.isArray() && faixa.size() == 2) {
             analise.definirFaixa(faixa.get(0).asDouble(), faixa.get(1).asDouble());
         }
-        return repository.save(analise);
+        JsonNode motivo = resposta.get("motivo_codigo");
+        Analise salva = repository.save(analise);
+        if (motivo != null && !motivo.isNull()) {
+            salva.definirMotivoCodigo(motivo.asString());
+        }
+        return salva;
     }
 
     public Analise buscar(Long id) {

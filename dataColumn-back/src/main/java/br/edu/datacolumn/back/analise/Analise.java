@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -62,6 +63,10 @@ public class Analise {
     @Column(name = "versao_modelo", nullable = false, length = 64)
     private String versaoModelo;
 
+    /** Código do motivo de não exibir o percentual. Não é gravado: vale só para a resposta do envio. */
+    @Transient
+    private String motivoCodigo;
+
     protected Analise() {
     }
 
@@ -80,6 +85,9 @@ public class Analise {
         this.faixaMin = minimo;
         this.faixaMax = maximo;
     }
+
+    public void definirMotivoCodigo(String motivoCodigo) { this.motivoCodigo = motivoCodigo; }
+    public String getMotivoCodigo() { return motivoCodigo; }
 
     public Double getFaixaMin() { return faixaMin; }
     public Double getFaixaMax() { return faixaMax; }

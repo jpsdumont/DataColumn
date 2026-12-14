@@ -56,6 +56,7 @@ public class AnaliseController {
         r.put("percentual_estimado", mostrar ? a.getPercentual() : null);
         r.put("grau_estimado", mostrar ? a.getGrau() : null);
         r.put("faixa_incerteza", mostrar && a.getFaixaMin() != null ? java.util.List.of(a.getFaixaMin(), a.getFaixaMax()) : null);
+        r.put("motivo_codigo", mostrar ? null : a.getMotivoCodigo());
         r.put("vertebras", vertebras);
         r.put("aviso", AnaliseService.aviso());
         return r;
