@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeading } from "@/components/PageHeading";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarCep } from "@/lib/cep";
 import { profileQuery, type Profile } from "@/lib/queries";
 import {
   ESTADOS,
@@ -67,6 +68,9 @@ function Perfil() {
   const [busy, setBusy] = useState(false);
   const [valores, setValores] = useState<DadosPerfil>(() => paraFormulario(profile));
   const [erros, setErros] = useState<ErrosPerfil>({});
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [avisoCep, setAvisoCep] = useState("");
+  const controleCep = useRef<AbortController | null>(null);
   const primeiroCampo = useRef<HTMLInputElement>(null);
   const botaoEditar = useRef<HTMLButtonElement>(null);
 
@@ -74,6 +78,53 @@ function Perfil() {
   useEffect(() => {
     if (!editando) setValores(paraFormulario(profile));
   }, [profile, editando]);
+
+  // Busca o endereço quando o CEP chega a 8 dígitos. Só roda durante a edição e descarta
+  // respostas antigas se o usuário mudar o CEP no meio da consulta.
+  useEffect(() => {
+    controleCep.current?.abort();
+    setAvisoCep("");
+    if (!editando || soDigitos(valores.cep).length !== 8) {
+      setBuscandoCep(false);
+      return;
+    }
+    const controle = new AbortController();
+    controleCep.current = controle;
+    setBuscandoCep(true);
+    buscarCep(valores.cep, { signal: controle.signal })
+      .then((endereco) => {
+        if (controle.signal.aborted) return;
+        if (!endereco) {
+          setAvisoCep("CEP não encontrado. Preencha o endereço manualmente.");
+          return;
+        }
+        setValores((atual) => ({
+          ...atual,
+          street: endereco.street || atual.street,
+          neighborhood: endereco.neighborhood || atual.neighborhood,
+          city: endereco.city || atual.city,
+          state: endereco.state || atual.state,
+        }));
+        setErros((atual) => {
+          const resto = { ...atual };
+          for (const campo of ["street", "neighborhood", "city", "state"] as const) {
+            delete resto[campo];
+          }
+          return resto;
+        });
+        if (!endereco.street || !endereco.neighborhood) {
+          setAvisoCep("Este CEP não informa rua ou bairro. Complete manualmente.");
+        }
+      })
+      .catch(() => {
+        if (!controle.signal.aborted)
+          setAvisoCep("Não foi possível consultar o CEP agora. Preencha manualmente.");
+      })
+      .finally(() => {
+        if (!controle.signal.aborted) setBuscandoCep(false);
+      });
+    return () => controle.abort();
+  }, [valores.cep, editando]);
 
   function alterar<K extends keyof DadosPerfil>(campo: K, valor: DadosPerfil[K]) {
     setValores((atual) => ({ ...atual, [campo]: valor }));
@@ -267,6 +318,30 @@ function Perfil() {
           />
         </div>
 
+        <div className="space-y-1.5 sm:max-w-[12rem]">
+          <Campo
+            id="cep"
+            label="CEP"
+            value={valores.cep}
+            onChange={(v) => alterar("cep", formatarCep(v))}
+            disabled={!editando}
+            erro={erros.cep}
+            inputMode="numeric"
+            placeholder="60000-000"
+            autoComplete="postal-code"
+          />
+          {buscandoCep && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
+              <Loader2 className="size-3.5 animate-spin" /> Buscando endereço…
+            </p>
+          )}
+          {avisoCep && !buscandoCep && (
+            <p className="text-sm text-muted-foreground" role="status">
+              {avisoCep}
+            </p>
+          )}
+        </div>
+
         <div className="grid gap-5 sm:grid-cols-[1fr_8rem]">
           <Campo
             id="street"
@@ -287,27 +362,14 @@ function Perfil() {
           />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Campo
-            id="neighborhood"
-            label="Bairro"
-            value={valores.neighborhood}
-            onChange={(v) => alterar("neighborhood", v)}
-            disabled={!editando}
-            erro={erros.neighborhood}
-          />
-          <Campo
-            id="cep"
-            label="CEP"
-            value={valores.cep}
-            onChange={(v) => alterar("cep", formatarCep(v))}
-            disabled={!editando}
-            erro={erros.cep}
-            inputMode="numeric"
-            placeholder="60000-000"
-            autoComplete="postal-code"
-          />
-        </div>
+        <Campo
+          id="neighborhood"
+          label="Bairro"
+          value={valores.neighborhood}
+          onChange={(v) => alterar("neighborhood", v)}
+          disabled={!editando}
+          erro={erros.neighborhood}
+        />
 
         <div className="grid gap-5 sm:grid-cols-[1fr_8rem]">
           <Campo
