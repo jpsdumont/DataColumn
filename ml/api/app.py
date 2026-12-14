@@ -18,7 +18,9 @@ from torchvision.models.detection import keypointrcnn_resnet50_fpn
 
 ML_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ML_ROOT))
-from datacolumn_ml.estimativa import estimar_percentual, faixa_incerteza, grau_de  # noqa: E402
+from datacolumn_ml.estimativa import (  # noqa: E402
+    decidir_exibicao, estimar_percentual, faixa_incerteza, grau_de,
+)
 from datacolumn_ml.geometry import is_identity_consistent  # noqa: E402
 
 MODEL_PATH = Path(os.environ.get("MODEL_PATH", Path.home() / "datacolumn-data/runs/kp_v2/best.pt"))
@@ -30,6 +32,13 @@ ROTULO_ESTIMATIVA = "estimativa aproximada"
 LIMITE_FAIXA_PONTOS = 20.0  # faixa de incerteza máxima para exibir o percentual
 AVISO = ("Esta análise foi gerada por inteligência artificial como triagem de apoio e não "
          "substitui o laudo de um radiologista nem a consulta com um médico.")
+
+MOTIVOS_TEXTO = {
+    "sem_l5_s1": "L5 ou S1 não encontrados com segurança.",
+    "identidade_incerta": "identidade dos cantos de L5 ou S1 incerta. Revisão manual necessária.",
+    "acima_100": "estimativa acima de 100%, valor provavelmente impreciso. Revisão manual necessária.",
+    "faixa_larga": "faixa de incerteza muito larga para exibir o percentual. Revisão manual necessária.",
+}
 
 app = FastAPI(title="DataColumn - serviço de IA", version=MODEL_VERSION)
 _model = None
@@ -99,8 +108,7 @@ async def predict(arquivo: UploadFile = File(...)):
     # e com faixa de incerteza menor que LIMITE_FAIXA_PONTOS.
     faixa = faixa_incerteza(boxes, kps) if (pct is not None and consistente) else None
     largura_faixa = (faixa[1] - faixa[0]) if faixa else None
-    mostrar = (pct is not None and consistente and pct <= 100
-               and largura_faixa is not None and largura_faixa < LIMITE_FAIXA_PONTOS)
+    mostrar, motivo_codigo = decidir_exibicao(pct, consistente, largura_faixa, LIMITE_FAIXA_PONTOS)
     resposta = {
         "versao_modelo": MODEL_VERSION,
         "vertebras": vertebras,
@@ -114,12 +122,6 @@ async def predict(arquivo: UploadFile = File(...)):
         "aviso": AVISO,
     }
     if not mostrar:
-        if pct is None:
-            resposta["motivo"] = "L5 ou S1 não encontrados com segurança."
-        elif not consistente:
-            resposta["motivo"] = "identidade dos cantos de L5 ou S1 incerta. Revisão manual necessária."
-        elif pct > 100:
-            resposta["motivo"] = "estimativa acima de 100%, valor provavelmente impreciso. Revisão manual necessária."
-        else:
-            resposta["motivo"] = "faixa de incerteza muito larga para exibir o percentual. Revisão manual necessária."
+        resposta["motivo_codigo"] = motivo_codigo
+        resposta["motivo"] = MOTIVOS_TEXTO[motivo_codigo]
     return resposta

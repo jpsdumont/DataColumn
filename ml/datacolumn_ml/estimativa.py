@@ -43,6 +43,30 @@ def grau_de(pct: float) -> str:
     return "V"  # acima de 100%: deslizamento completo (espondiloptose)
 
 
+MOTIVO_SEM_L5_S1 = "sem_l5_s1"
+MOTIVO_IDENTIDADE = "identidade_incerta"
+MOTIVO_ACIMA_100 = "acima_100"
+MOTIVO_FAIXA_LARGA = "faixa_larga"
+
+
+def decidir_exibicao(pct, consistente: bool, largura_faixa, limite_faixa: float = 20.0):
+    """Decide se o percentual pode ser exibido. Retorna (mostrar, codigo_do_motivo).
+
+    O código é None quando o percentual pode ser exibido. As regras seguem esta ordem:
+    L5 e S1 encontrados, identidade dos cantos consistente, percentual até 100% e
+    faixa de incerteza menor que o limite.
+    """
+    if pct is None:
+        return False, MOTIVO_SEM_L5_S1
+    if not consistente:
+        return False, MOTIVO_IDENTIDADE
+    if pct > 100:
+        return False, MOTIVO_ACIMA_100
+    if largura_faixa is None or largura_faixa >= limite_faixa:
+        return False, MOTIVO_FAIXA_LARGA
+    return True, None
+
+
 ERRO_LOCALIZACAO_PX = 3.4  # mediana do erro dos pontos na validação (avaliação da v2)
 
 
