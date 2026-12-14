@@ -24,4 +24,4 @@ def signed_area(kps_xy: np.ndarray) -> float:
 
 def is_identity_consistent(kps_xy: np.ndarray) -> bool:
     a = signed_area(kps_xy)
-    return np.sign(a) == MAJORITY_SIGN and abs(a) >= MIN_AREA_PX2
+    return bool(np.sign(a) == MAJORITY_SIGN and abs(a) >= MIN_AREA_PX2)

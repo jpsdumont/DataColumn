@@ -32,10 +32,15 @@ def estimar_percentual(boxes: np.ndarray, kps: np.ndarray):
 
 
 def grau_de(pct: float) -> str:
-    for g, (lo, hi) in GRADES.items():
-        if lo <= pct < hi or (g == "I" and pct < 25):
-            return g
-    return "IV"
+    if pct <= 25:
+        return "I"
+    if pct <= 50:
+        return "II"
+    if pct <= 75:
+        return "III"
+    if pct <= 100:
+        return "IV"
+    return "V"  # acima de 100%: deslizamento completo (espondiloptose)
 
 
 ERRO_LOCALIZACAO_PX = 3.4  # mediana do erro dos pontos na validação (avaliação da v2)

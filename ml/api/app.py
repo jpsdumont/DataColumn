@@ -27,6 +27,7 @@ MAX_BYTES = 15 * 1024 * 1024
 SCORE_MIN = 0.5
 IMG_SIZE = 640
 ROTULO_ESTIMATIVA = "estimativa aproximada"
+LIMITE_FAIXA_PONTOS = 20.0  # faixa de incerteza máxima para exibir o percentual
 AVISO = ("Esta análise foi gerada por inteligência artificial como triagem de apoio e não "
          "substitui o laudo de um radiologista nem a consulta com um médico.")
 
@@ -92,11 +93,14 @@ async def predict(arquivo: UploadFile = File(...)):
     pct, idx_l5, idx_s1 = estimar_percentual(boxes, kps) if len(boxes) >= 2 else (None, None, None)
     consistente = False
     if pct is not None:
-        consistente = (is_identity_consistent(kps[idx_l5]) and is_identity_consistent(kps[idx_s1]))
+        consistente = bool(is_identity_consistent(kps[idx_l5]) and is_identity_consistent(kps[idx_s1]))
 
-    # Sem identidade consistente, o percentual não é exibido.
-    mostrar = pct is not None and consistente
-    faixa = faixa_incerteza(boxes, kps) if mostrar else None
+    # Regras de exibição: o percentual só aparece com identidade consistente, até 100%
+    # e com faixa de incerteza menor que LIMITE_FAIXA_PONTOS.
+    faixa = faixa_incerteza(boxes, kps) if (pct is not None and consistente) else None
+    largura_faixa = (faixa[1] - faixa[0]) if faixa else None
+    mostrar = (pct is not None and consistente and pct <= 100
+               and largura_faixa is not None and largura_faixa < LIMITE_FAIXA_PONTOS)
     resposta = {
         "versao_modelo": MODEL_VERSION,
         "vertebras": vertebras,
@@ -105,13 +109,17 @@ async def predict(arquivo: UploadFile = File(...)):
         "identidade_consistente": consistente,
         "rotulo": ROTULO_ESTIMATIVA if mostrar else None,
         "percentual_estimado": round(float(pct), 1) if mostrar else None,
-        "faixa_incerteza": [round(faixa[0], 1), round(faixa[1], 1)] if faixa else None,
+        "faixa_incerteza": [round(faixa[0], 1), round(faixa[1], 1)] if (faixa and mostrar) else None,
         "grau_estimado": grau_de(pct) if mostrar else None,
         "aviso": AVISO,
     }
-    if pct is not None and not consistente:
-        resposta["motivo"] = ("identidade dos cantos de L5 ou S1 incerta; "
-                              "o percentual não é exibido. Revisão manual necessária.")
-    if pct is None:
-        resposta["motivo"] = "L5 ou S1 não encontrados com segurança."
+    if not mostrar:
+        if pct is None:
+            resposta["motivo"] = "L5 ou S1 não encontrados com segurança."
+        elif not consistente:
+            resposta["motivo"] = "identidade dos cantos de L5 ou S1 incerta. Revisão manual necessária."
+        elif pct > 100:
+            resposta["motivo"] = "estimativa acima de 100%, valor provavelmente impreciso. Revisão manual necessária."
+        else:
+            resposta["motivo"] = "faixa de incerteza muito larga para exibir o percentual. Revisão manual necessária."
     return resposta
