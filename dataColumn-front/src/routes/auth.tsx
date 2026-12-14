@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
+import { buscarCep } from "@/lib/cep";
+import { formatarCep, soDigitos } from "@/lib/perfil";
 
 function safeRedirect(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -50,6 +52,42 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [mode, setMode] = useState<"entrar" | "criar">("entrar");
+  const [cep, setCep] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [avisoCep, setAvisoCep] = useState("");
+
+  // Preenche a cidade quando o CEP chega a 8 dígitos. Descarta respostas antigas
+  // se o usuário mudar o CEP no meio da consulta.
+  useEffect(() => {
+    setAvisoCep("");
+    if (mode !== "criar" || soDigitos(cep).length !== 8) {
+      setBuscandoCep(false);
+      return;
+    }
+    const controle = new AbortController();
+    setBuscandoCep(true);
+    buscarCep(cep, { signal: controle.signal })
+      .then((endereco) => {
+        if (controle.signal.aborted) return;
+        if (!endereco) {
+          setAvisoCep("CEP não encontrado. Preencha a cidade manualmente.");
+          return;
+        }
+        if (endereco.city) {
+          setCidade(endereco.state ? `${endereco.city} - ${endereco.state}` : endereco.city);
+        }
+      })
+      .catch(() => {
+        if (!controle.signal.aborted) {
+          setAvisoCep("Não foi possível consultar o CEP agora. Preencha a cidade manualmente.");
+        }
+      })
+      .finally(() => {
+        if (!controle.signal.aborted) setBuscandoCep(false);
+      });
+    return () => controle.abort();
+  }, [cep, mode]);
 
   useEffect(() => {
     if (!session) return;
@@ -195,9 +233,17 @@ function AuthPage() {
                 <Field id="phone" name="phone" label="Telefone" type="tel" placeholder="(85) 90000-0000" autoComplete="tel" />
               </div>
               <div className="grid grid-cols-[1fr_8rem] gap-3">
-                <Field id="city" name="city" label="Cidade" required placeholder="Fortaleza - CE" />
-                <Field id="cep" name="cep" label="CEP" placeholder="60000-000" inputMode="numeric" />
+                <Field id="city" name="city" label="Cidade" required placeholder="Fortaleza - CE" value={cidade} onChange={(e) => setCidade(e.target.value)} />
+                <Field id="cep" name="cep" label="CEP" placeholder="60000-000" inputMode="numeric" autoComplete="postal-code" value={cep} onChange={(e) => setCep(formatarCep(e.target.value))} />
               </div>
+              {buscandoCep && (
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
+                  <Loader2 className="size-3.5 animate-spin" /> Buscando cidade…
+                </p>
+              )}
+              {avisoCep && !buscandoCep && (
+                <p className="text-sm text-muted-foreground" role="status">{avisoCep}</p>
+              )}
               <Field id="signup-email" name="email" label="E-mail" type="email" required autoComplete="email" />
               <Field id="signup-password" name="password" label="Senha (mín. 8 caracteres)" type="password" required autoComplete="new-password" />
               <Button type="submit" variant="hero" className="h-10 w-full" disabled={busy}>
