@@ -19,6 +19,7 @@ Ferramenta de apoio à triagem de radiografias lombares laterais. A partir de um
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Dados e privacidade](#dados-e-privacidade)
 - [Contribuindo](#contribuindo)
+- [Documento de requisitos](docs/requisitos.md)
 
 ## Funcionalidades
 
