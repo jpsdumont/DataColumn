@@ -12,7 +12,7 @@ import { TriagemBadge } from "@/components/TriagemBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { analyzeScan } from "@/lib/scans.functions";
 import { scanImageQuery, scanQuery, type ScanRow } from "@/lib/queries";
-import { GRAU_DESCRICAO, type TriagemResultado } from "@/lib/triagem";
+import { GRAU_DESCRICAO, motivoDeRevisao, type TriagemResultado } from "@/lib/triagem";
 import { regionLabel } from "@/lib/xray";
 import { cn } from "@/lib/utils";
 
@@ -226,7 +226,7 @@ function resumoDeTriagem(result: TriagemResultado): { titulo: string; texto: str
   if (!estimativa || !result.grau_estimado) {
     return {
       titulo: "Revisão manual necessária",
-      texto: "Não foi possível estimar o deslizamento com segurança nesta imagem. Leve o exame a um médico para avaliação.",
+      texto: `${motivoDeRevisao(result.motivo_codigo).resumo} Leve o exame a um médico para avaliação.`,
     };
   }
   if (result.grau_estimado === "I") {
@@ -287,9 +287,10 @@ function Report({ scan, result }: { scan: ScanRow; result: TriagemResultado }) {
         ) : (
           <div className="mt-6 flex gap-3 rounded-xl bg-muted p-4 text-sm">
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" />
-            <p>
-              Não foi possível estimar o deslizamento com segurança nesta imagem. A revisão manual é necessária.
-            </p>
+            <div className="space-y-1">
+              <p className="font-medium">{motivoDeRevisao(result.motivo_codigo).resumo}</p>
+              <p className="text-muted-foreground">{motivoDeRevisao(result.motivo_codigo).detalhe}</p>
+            </div>
           </div>
         )}
 
