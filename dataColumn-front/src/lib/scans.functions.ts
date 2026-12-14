@@ -78,7 +78,8 @@ export const analyzeScan = createServerFn({ method: "POST" })
         body: form,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-    } catch {
+    } catch (erro) {
+      console.log("[analise] erro no fetch ao back:", erro instanceof Error ? `${erro.name}: ${erro.message} | causa: ${String((erro as any).cause?.code ?? (erro as any).cause?.message ?? "")}` : String(erro));
       return fail("O serviço de análise está indisponível. Tente novamente em instantes.");
     }
 
