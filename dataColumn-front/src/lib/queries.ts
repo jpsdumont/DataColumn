@@ -61,6 +61,12 @@ export type Profile = {
   phone: string | null;
   city: string | null;
   cep: string | null;
+  cpf: string | null;
+  sex: string | null;
+  street: string | null;
+  street_number: string | null;
+  neighborhood: string | null;
+  state: string | null;
 };
 
 export const profileQuery = () =>
@@ -71,10 +77,27 @@ export const profileQuery = () =>
       if (!auth.user) return null;
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, full_name, birth_date, phone, city, cep")
+        .select(
+          "id, full_name, birth_date, phone, city, cep, cpf, sex, street, street_number, neighborhood, state",
+        )
         .eq("id", auth.user.id)
         .maybeSingle();
       if (error) throw error;
-      return (data as Profile | null) ?? { id: auth.user.id, full_name: null, birth_date: null, phone: null, city: null, cep: null };
+      return (
+        (data as Profile | null) ?? {
+          id: auth.user.id,
+          full_name: null,
+          birth_date: null,
+          phone: null,
+          city: null,
+          cep: null,
+          cpf: null,
+          sex: null,
+          street: null,
+          street_number: null,
+          neighborhood: null,
+          state: null,
+        }
+      );
     },
   });

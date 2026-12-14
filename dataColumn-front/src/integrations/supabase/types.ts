@@ -17,6 +17,12 @@ export type Database = {
       profiles: {
         Row: {
           birth_date: string | null
+          cpf: string | null
+          neighborhood: string | null
+          sex: string | null
+          state: string | null
+          street: string | null
+          street_number: string | null
           cep: string | null
           city: string | null
           created_at: string
@@ -27,6 +33,12 @@ export type Database = {
         }
         Insert: {
           birth_date?: string | null
+          cpf?: string | null
+          neighborhood?: string | null
+          sex?: string | null
+          state?: string | null
+          street?: string | null
+          street_number?: string | null
           cep?: string | null
           city?: string | null
           created_at?: string
@@ -37,6 +49,12 @@ export type Database = {
         }
         Update: {
           birth_date?: string | null
+          cpf?: string | null
+          neighborhood?: string | null
+          sex?: string | null
+          state?: string | null
+          street?: string | null
+          street_number?: string | null
           cep?: string | null
           city?: string | null
           created_at?: string
