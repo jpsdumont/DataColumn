@@ -12,7 +12,7 @@ import { TriagemBadge } from "@/components/TriagemBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { analyzeScan } from "@/lib/scans.functions";
 import { scanImageQuery, scanQuery, type ScanRow } from "@/lib/queries";
-import { GRAU_DESCRICAO, motivoDeRevisao, type TriagemResultado } from "@/lib/triagem";
+import { GRAU_DESCRICAO, explicacaoDeTriagem, motivoDeRevisao, type TriagemResultado } from "@/lib/triagem";
 import { regionLabel } from "@/lib/xray";
 import { cn } from "@/lib/utils";
 
@@ -244,6 +244,7 @@ function resumoDeTriagem(result: TriagemResultado): { titulo: string; texto: str
 function Report({ scan, result }: { scan: ScanRow; result: TriagemResultado }) {
   const estimativa = result.rotulo !== null && result.percentual_estimado !== null;
   const resumo = resumoDeTriagem(result);
+  const explicacao = explicacaoDeTriagem(result);
   return (
     <div className="space-y-6 animate-rise">
       <div className="rounded-3xl border border-amber-300 bg-amber-50 p-5 text-amber-950 sm:p-6">
@@ -254,6 +255,16 @@ function Report({ scan, result }: { scan: ScanRow; result: TriagemResultado }) {
         <p className="label-mono text-muted-foreground">Resumo de triagem</p>
         <h2 className="mt-2 text-2xl">{resumo.titulo}</h2>
         <p className="mt-2 text-muted-foreground">{resumo.texto}</p>
+        {explicacao && (
+          <div className="mt-5 rounded-2xl bg-muted p-4 sm:p-5">
+            <h3 className="font-sans text-sm font-semibold">Por que essa recomendação?</h3>
+            <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
+              {explicacao.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-4 text-sm text-muted-foreground">
           Esta ferramenta mede apenas o deslizamento entre L5 e S1 e localiza as vértebras. Ela não avalia discos,
           fraturas, nervos ou músculos, e não substitui o laudo de um radiologista nem a consulta médica.

@@ -65,3 +65,53 @@ const MOTIVO_GENERICO: MotivoRevisao = {
 export function motivoDeRevisao(codigo: string | null | undefined): MotivoRevisao {
   return (codigo ? MOTIVOS[codigo] : undefined) ?? MOTIVO_GENERICO;
 }
+
+const LIMITES_GRAU = [25, 50, 75, 100];
+
+const ESCALA =
+  "A escala de Meyerding mede quanto uma vértebra escorregou para a frente sobre a de baixo, como porcentagem da largura dela. Até 25% é o grau I, considerado leve.";
+
+const ESTIMATIVA_NAO_E_LAUDO =
+  "Esta é uma estimativa feita por computador a partir de uma imagem. Só o médico, com exame clínico e a leitura do raio X, confirma o grau.";
+
+/**
+ * Explica ao paciente por que a recomendação depende do grau. Retorna null quando o percentual
+ * não foi exibido (nesse caso, quem explica é o motivo da revisão manual).
+ * Texto geral e informativo; não é diagnóstico.
+ */
+export function explicacaoDeTriagem(result: TriagemResultado): string[] | null {
+  const grau = result.grau_estimado;
+  if (result.rotulo === null || result.percentual_estimado === null || !grau) return null;
+
+  const paragrafos: string[] = [ESCALA];
+
+  if (grau === "I") {
+    paragrafos.push(
+      "Deslizamentos leves muitas vezes não causam sintomas e costumam ser apenas acompanhados. Mesmo assim, converse com um médico se tiver dor lombar que não passa, dor que desce pela perna, formigamento ou fraqueza.",
+    );
+  } else if (grau === "II") {
+    paragrafos.push(
+      "Acima de 25%, o deslizamento deixa de ser leve. O escorregamento pode reduzir o espaço por onde passam os nervos e deixar a região lombar menos estável, o que está associado a dor lombar e a dor ou formigamento nas pernas.",
+      "Um ortopedista ou especialista em coluna examina você, avalia se a coluna está instável e indica o acompanhamento ou o tratamento adequado. Muitos casos desse grau são tratados sem cirurgia.",
+    );
+  } else {
+    paragrafos.push(
+      "Acima de 50%, o deslizamento é considerado moderado a grave. Quanto maior o deslizamento, maior a chance de comprimir nervos e de a coluna ficar instável.",
+      "A avaliação com um especialista é importante para decidir o tratamento, que em alguns casos inclui cirurgia. Não deixe para depois.",
+    );
+  }
+
+  const faixa = result.faixa_incerteza;
+  if (faixa) {
+    const [minimo, maximo] = faixa;
+    const limite = LIMITES_GRAU.find((l) => minimo <= l && maximo > l);
+    if (limite !== undefined) {
+      paragrafos.push(
+        `A faixa de incerteza (${minimo.toFixed(1)}% a ${maximo.toFixed(1)}%) cruza o limite de ${limite}% entre dois graus, então o grau real pode ser diferente do estimado.`,
+      );
+    }
+  }
+
+  paragrafos.push(ESTIMATIVA_NAO_E_LAUDO);
+  return paragrafos;
+}
