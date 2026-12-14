@@ -40,15 +40,13 @@ function Clinicas() {
   const { data: profile } = useSuspenseQuery(profileQuery());
   const search = useServerFn(searchClinics);
   const [kind, setKind] = useState<ClinicKind>("ortopedista");
-  const [location, setLocation] = useState(
-    [profile?.city, profile?.cep].filter(Boolean).join(" ") || "",
-  );
+  // Sugere só a cidade do perfil. A busca só roda quando o usuário clica em Buscar.
+  const [location, setLocation] = useState(profile?.city?.trim() ?? "");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const autoRan = useRef(false);
   // Área visível do mapa depois que o usuário o move. Nula após uma busca por texto ou localização.
   const [area, setArea] = useState<Area | null>(null);
   const [seguirMapa, setSeguirMapa] = useState(true);
@@ -113,13 +111,6 @@ function Clinicas() {
     },
     [],
   );
-
-  useEffect(() => {
-    if (autoRan.current || !location) return;
-    autoRan.current = true;
-    void run({ kind, coords: null, location });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   function useMyLocation() {
     if (!navigator.geolocation) { toast.error("Seu navegador não permite localização."); return; }
