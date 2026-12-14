@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { areaValida, montarCorpoBusca, type Area } from "@/lib/clinics-query";
 
 export type ClinicKind = "ortopedista" | "neurocirurgiao" | "fisioterapia" | "clinica";
 
@@ -30,6 +31,7 @@ type Input = {
   lat: number | null;
   lng: number | null;
   location: string | null;
+  area?: Area | null;
 };
 
 const PLACES_URL = "https://places.googleapis.com/v1/places:searchText";
@@ -44,12 +46,15 @@ export const searchClinics = createServerFn({ method: "POST" })
       Math.abs(input.lat) <= 90 &&
       Math.abs(input.lng) <= 180;
     const location = typeof input.location === "string" ? input.location.trim().slice(0, 120) : "";
-    if (!hasCoords && !location) throw new Error("Informe uma cidade, CEP ou use sua localização.");
+    const area = input.area == null ? null : input.area;
+    if (area !== null && !areaValida(area)) throw new Error("Área do mapa inválida.");
+    if (!hasCoords && !location && !area) throw new Error("Informe uma cidade, CEP ou use sua localização.");
     return {
       kind: input.kind,
       lat: hasCoords ? input.lat : null,
       lng: hasCoords ? input.lng : null,
       location: location || null,
+      area,
     };
   })
   .handler(async ({ data }): Promise<{ clinics: Clinic[] }> => {
@@ -57,17 +62,7 @@ export const searchClinics = createServerFn({ method: "POST" })
     if (!mapsKey) throw new Error("A busca de clínicas não está configurada.");
 
     const base = QUERIES[data.kind];
-    const body: Record<string, unknown> = {
-      textQuery: data.location && data.lat === null ? `${base} em ${data.location}` : base,
-      languageCode: "pt-BR",
-      regionCode: "BR",
-      pageSize: 15,
-    };
-    if (data.lat !== null && data.lng !== null) {
-      body["locationBias"] = {
-        circle: { center: { latitude: data.lat, longitude: data.lng }, radius: 20000 },
-      };
-    }
+    const body = montarCorpoBusca(base, { ...data, area: data.area ?? null });
 
     const response = await fetch(PLACES_URL, {
       method: "POST",

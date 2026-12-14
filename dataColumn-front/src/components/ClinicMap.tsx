@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Clinic } from "@/lib/clinics.functions";
+import type { Area } from "@/lib/clinics-query";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -37,14 +38,34 @@ type Props = {
   center: { lat: number; lng: number } | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Quando false, não reenquadra o mapa ao trocar os resultados (usado após o usuário mover o mapa). */
+  fit?: boolean;
+  /** Chamado quando o usuário termina de mover ou dar zoom no mapa. */
+  onAreaChange?: (area: Area) => void;
 };
 
-export function ClinicMap({ clinics, center, selectedId, onSelect }: Props) {
+export function ClinicMap({ clinics, center, selectedId, onSelect, fit = true, onAreaChange }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const markers = useRef<Map<string, any>>(new Map());
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const aoMudarArea = useRef(onAreaChange);
+  aoMudarArea.current = onAreaChange;
+  // Movimentos feitos pelo próprio app (fitBounds, setCenter) também disparam "idle".
+  // Esta marca faz o primeiro "idle" depois deles ser ignorado.
+  const ignorarIdle = useRef(false);
+  const timerIgnorar = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function moverPeloApp(acao: () => void) {
+    ignorarIdle.current = true;
+    if (timerIgnorar.current) clearTimeout(timerIgnorar.current);
+    // Se o movimento não mudar nada, não haverá "idle"; a marca expira para não engolir o gesto do usuário.
+    timerIgnorar.current = setTimeout(() => {
+      ignorarIdle.current = false;
+    }, 1200);
+    acao();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +79,17 @@ export function ClinicMap({ clinics, center, selectedId, onSelect }: Props) {
           disableDefaultUI: true,
           zoomControl: true,
           styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
+        });
+        map.current.addListener("idle", () => {
+          if (ignorarIdle.current) {
+            ignorarIdle.current = false;
+            return;
+          }
+          const b = map.current.getBounds();
+          if (!b) return;
+          const ne = b.getNorthEast();
+          const sw = b.getSouthWest();
+          aoMudarArea.current?.({ south: sw.lat(), west: sw.lng(), north: ne.lat(), east: ne.lng() });
         });
         setReady(true);
       })
@@ -80,19 +112,22 @@ export function ClinicMap({ clinics, center, selectedId, onSelect }: Props) {
       markers.current.set(c.id, marker);
       bounds.extend({ lat: c.lat, lng: c.lng });
     });
+    if (!fit) return;
     if (center) bounds.extend(center);
-    if (clinics.length > 0) map.current.fitBounds(bounds, 48);
+    if (clinics.length > 0) moverPeloApp(() => map.current.fitBounds(bounds, 48));
     else if (center) {
-      map.current.setCenter(center);
-      map.current.setZoom(12);
+      moverPeloApp(() => {
+        map.current.setCenter(center);
+        map.current.setZoom(12);
+      });
     }
-  }, [ready, clinics, center, onSelect]);
+  }, [ready, clinics, center, onSelect, fit]);
 
   useEffect(() => {
     if (!ready || !selectedId) return;
     const m = markers.current.get(selectedId);
     if (!m) return;
-    map.current.panTo(m.getPosition());
+    moverPeloApp(() => map.current.panTo(m.getPosition()));
     m.setAnimation(window.google.maps.Animation.BOUNCE);
     const t = setTimeout(() => m.setAnimation(null), 1400);
     return () => clearTimeout(t);

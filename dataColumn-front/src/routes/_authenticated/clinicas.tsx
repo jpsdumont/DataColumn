@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/PageHeading";
 import { ClinicMap } from "@/components/ClinicMap";
 import { searchClinics, type Clinic, type ClinicKind } from "@/lib/clinics.functions";
+import type { Area } from "@/lib/clinics-query";
 import { profileQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -48,10 +49,25 @@ function Clinicas() {
   const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const autoRan = useRef(false);
+  // Área visível do mapa depois que o usuário o move. Nula após uma busca por texto ou localização.
+  const [area, setArea] = useState<Area | null>(null);
+  const [seguirMapa, setSeguirMapa] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const pedido = useRef(0);
+  const timerMapa = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const run = useCallback(
-    async (opts: { kind: ClinicKind; coords: { lat: number; lng: number } | null; location: string }) => {
-      setLoading(true);
+    async (opts: {
+      kind: ClinicKind;
+      coords: { lat: number; lng: number } | null;
+      location: string;
+      area?: Area | null;
+    }) => {
+      // Só a resposta do pedido mais recente vale; as anteriores são descartadas.
+      const numero = ++pedido.current;
+      const daArea = Boolean(opts.area);
+      if (daArea) setAtualizando(true);
+      else setLoading(true);
       try {
         const res = await search({
           data: {
@@ -59,18 +75,43 @@ function Clinicas() {
             lat: opts.coords?.lat ?? null,
             lng: opts.coords?.lng ?? null,
             location: opts.location || null,
+            area: opts.area ?? null,
           },
         });
+        if (numero !== pedido.current) return;
         setClinics(res.clinics);
-        setSelected(null);
+        setSelected((atual) => (daArea && res.clinics.some((c) => c.id === atual) ? atual : null));
         setSearched(true);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Falha na busca.");
+        if (numero === pedido.current) toast.error(e instanceof Error ? e.message : "Falha na busca.");
       } finally {
-        setLoading(false);
+        if (numero === pedido.current) {
+          setLoading(false);
+          setAtualizando(false);
+        }
       }
     },
     [search],
+  );
+
+  // O usuário parou de mexer no mapa: busca os especialistas da região visível.
+  const aoMoverMapa = useCallback(
+    (nova: Area) => {
+      if (!seguirMapa || !searched) return;
+      if (timerMapa.current) clearTimeout(timerMapa.current);
+      timerMapa.current = setTimeout(() => {
+        setArea(nova);
+        void run({ kind, coords: null, location: "", area: nova });
+      }, 700);
+    },
+    [seguirMapa, searched, kind, run],
+  );
+
+  useEffect(
+    () => () => {
+      if (timerMapa.current) clearTimeout(timerMapa.current);
+    },
+    [],
   );
 
   useEffect(() => {
@@ -87,6 +128,7 @@ function Clinicas() {
       (pos) => {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCoords(c);
+        setArea(null);
         void run({ kind, coords: c, location: "" });
       },
       () => {
@@ -99,13 +141,17 @@ function Clinicas() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (timerMapa.current) clearTimeout(timerMapa.current);
     setCoords(null);
+    setArea(null);
     void run({ kind, coords: null, location: location.trim() });
   }
 
   function changeKind(k: ClinicKind) {
     setKind(k);
-    if (searched) void run({ kind: k, coords, location: coords ? "" : location.trim() });
+    if (!searched) return;
+    if (area) void run({ kind: k, coords: null, location: "", area });
+    else void run({ kind: k, coords, location: coords ? "" : location.trim() });
   }
 
   return (
@@ -148,6 +194,24 @@ function Clinicas() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="order-2 lg:order-1">
+          {searched && (
+            <div className="mb-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={seguirMapa}
+                  onChange={(e) => setSeguirMapa(e.target.checked)}
+                  className="size-4 accent-[hsl(var(--primary))]"
+                />
+                Atualizar a lista ao mover o mapa
+              </label>
+              {atualizando && (
+                <span className="flex items-center gap-1.5" role="status">
+                  <Loader2 className="size-3.5 animate-spin" /> Atualizando…
+                </span>
+              )}
+            </div>
+          )}
           {loading ? (
             <div className="flex items-center gap-2 py-10 text-muted-foreground">
               <Loader2 className="size-4 animate-spin" /> Buscando especialistas…
@@ -155,7 +219,7 @@ function Clinicas() {
           ) : !searched ? (
             <p className="py-10 text-muted-foreground">Digite sua cidade ou CEP, ou use sua localização.</p>
           ) : clinics.length === 0 ? (
-            <p className="py-10 text-muted-foreground">Nenhum resultado encontrado nessa região.</p>
+            <p className="py-10 text-muted-foreground">Nenhum resultado nesta região. Afaste ou mova o mapa para ampliar a busca.</p>
           ) : (
             <ul className="max-h-[640px] space-y-3 overflow-y-auto pr-1">
               {clinics.map((c) => (
@@ -203,7 +267,14 @@ function Clinicas() {
           )}
         </div>
         <div className="order-1 h-[360px] lg:order-2 lg:sticky lg:top-36 lg:h-[640px]">
-          <ClinicMap clinics={clinics} center={coords} selectedId={selected} onSelect={setSelected} />
+          <ClinicMap
+            clinics={clinics}
+            center={coords}
+            selectedId={selected}
+            onSelect={setSelected}
+            fit={!area}
+            onAreaChange={aoMoverMapa}
+          />
         </div>
       </div>
     </main>
