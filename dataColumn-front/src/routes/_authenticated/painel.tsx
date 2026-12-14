@@ -6,6 +6,7 @@ import { ChevronRight, Loader2, Plus, ScanLine } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/PageHeading";
+import { ExcluirExameButton } from "@/components/ExcluirExameButton";
 import { TriagemBadge } from "@/components/TriagemBadge";
 import { profileQuery, scanImageQuery, scansQuery, type ScanRow } from "@/lib/queries";
 import { regionLabel } from "@/lib/xray";
@@ -70,7 +71,7 @@ function Painel() {
 function ScanCard({ scan }: { scan: ScanRow }) {
   const { data: url } = useQuery(scanImageQuery(scan.image_path));
   return (
-    <li>
+    <li className="relative">
       <Link
         to="/resultado/$id"
         params={{ id: scan.id }}
@@ -98,6 +99,10 @@ function ScanCard({ scan }: { scan: ScanRow }) {
           </div>
         </div>
       </Link>
+      <ExcluirExameButton
+        exame={{ id: scan.id, image_path: scan.image_path }}
+        className="absolute right-2 top-2 size-8 bg-card/90 text-muted-foreground hover:text-destructive"
+      />
     </li>
   );
 }

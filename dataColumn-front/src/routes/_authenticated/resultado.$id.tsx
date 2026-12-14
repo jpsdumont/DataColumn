@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
@@ -7,6 +7,7 @@ import { ptBR } from "date-fns/locale";
 import { AlertTriangle, ArrowLeft, RotateCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ExcluirExameButton } from "@/components/ExcluirExameButton";
 import { TriagemBadge } from "@/components/TriagemBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { analyzeScan } from "@/lib/scans.functions";
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/resultado/$id")({
 function Resultado() {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const analyze = useServerFn(analyzeScan);
   const started = useRef(false);
   const [running, setRunning] = useState(false);
@@ -92,9 +94,17 @@ function Resultado() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <Link to="/painel" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Meus exames
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/painel" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Meus exames
+        </Link>
+        <ExcluirExameButton
+          exame={{ id: scan.id, image_path: scan.image_path }}
+          aoExcluir={() => void navigate({ to: "/painel", replace: true })}
+        >
+          Excluir exame
+        </ExcluirExameButton>
+      </div>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,380px)_1fr]">
         <aside className="lg:sticky lg:top-36 lg:self-start">
